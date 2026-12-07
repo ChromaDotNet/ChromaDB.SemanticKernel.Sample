@@ -17,13 +17,13 @@ Website: [chromadotnet.org](https://chromadotnet.org)
 | [VectorStore_VectorSearch_MultiStore_Chroma](./samples/Concepts/Memory/VectorStore_VectorSearch_MultiStore_Chroma.cs) | Ingests a glossary into Chroma and searches it, with and without a filter. It goes through the common vector store sample code, with and without dependency injection. Adapted from [VectorStore_VectorSearch_MultiStore_Qdrant](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/Concepts/Memory/VectorStore_VectorSearch_MultiStore_Qdrant.cs). |
 | [VectorStore_DynamicDataModel_Interop_Chroma](./samples/Concepts/Memory/VectorStore_DynamicDataModel_Interop_Chroma.cs) | Writes records as dictionaries described by a record definition, then reads them back as a .NET data model. It also does the reverse. Adapted from [VectorStore_DynamicDataModel_Interop](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/Concepts/Memory/VectorStore_DynamicDataModel_Interop.cs). |
 | [VectorStore_VectorSearch_Paging_Chroma](./samples/Concepts/Memory/VectorStore_VectorSearch_Paging_Chroma.cs) | Uses `Top` and `Skip` to page through vector search results over 1,000 records. Needs no model. Adapted from [VectorStore_VectorSearch_Paging](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/Concepts/Memory/VectorStore_VectorSearch_Paging.cs), but with the Euclidean distance. Chroma searches with an approximate index, and with the cosine distance that index can miss some of the made-up vectors in the sample. |
-| [VectorStore_HybridSearch_Simple_Chroma](./samples/Concepts/Memory/VectorStore_HybridSearch_Simple_Chroma.cs) | Searches a glossary on Chroma Cloud with a vector and keywords, with and without a filter. On Chroma Cloud, the collection gets a BM25 index for the full-text indexed property when it is created. Adapted from [VectorStore_HybridSearch_Simple_AzureAISearch](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/Concepts/Memory/VectorStore_HybridSearch_Simple_AzureAISearch.cs). |
+| [VectorStore_HybridSearch_Simple_Chroma](./samples/Concepts/Memory/VectorStore_HybridSearch_Simple_Chroma.cs) | Searches a glossary with a vector and keywords, with and without a filter, on a server with BM25 indexes, like VecturaDB. There, the collection gets a BM25 index for the full-text indexed property when it is created. Adapted from [VectorStore_HybridSearch_Simple_AzureAISearch](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/Concepts/Memory/VectorStore_HybridSearch_Simple_AzureAISearch.cs). |
 | [ChatCompletion_Rag_Chroma](./samples/Concepts/Agents/ChatCompletion_Rag_Chroma.cs) | A `ChatCompletionAgent` that answers through a `TextSearchProvider`, from documents that a `TextSearchStore` keeps in Chroma. It also covers citations and a search namespace. Adapted from [ChatCompletion_Rag](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/Concepts/Agents/ChatCompletion_Rag.cs). |
 | [ChatCompletion_Rag_Chroma_Ollama](./samples/Concepts/Agents/ChatCompletion_Rag_Chroma_Ollama.cs) | The same sample with models that run locally in Ollama. |
 | [Step5_Search_With_Chroma](./samples/GettingStartedWithTextSearch/Step5_Search_With_Chroma.cs) | Searches records that have their own data model in Chroma, through `VectorStoreTextSearch`. It then either passes the results to the model in a Handlebars prompt, or gives the model the search as a function to call. Adapted from [Step4_Search_With_VectorStore](https://github.com/microsoft/semantic-kernel/blob/main/dotnet/samples/GettingStartedWithTextSearch/Step4_Search_With_VectorStore.cs). |
 | [Step5_Search_With_Chroma_Ollama](./samples/GettingStartedWithTextSearch/Step5_Search_With_Chroma_Ollama.cs) | The same sample with models that run locally in Ollama. |
 
-The samples need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). They also need Docker, except the hybrid search sample, which runs on Chroma Cloud. Their fixtures start Chroma in a container and remove it at the end.
+The samples need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). They also need Docker, except the hybrid search sample, which runs on a server with BM25 indexes. Their fixtures start Chroma in a container and remove it at the end.
 
 - The fixture for the concept samples starts Chroma on port 8000, as the Semantic Kernel vector store samples do with their databases. Those samples therefore also need port 8000 to be free.
 - The fixture for the text search steps starts Chroma on a free port with [Testcontainers.Chroma](https://www.nuget.org/packages/Testcontainers.Chroma), the Chroma module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
@@ -51,7 +51,17 @@ dotnet test samples/Concepts --filter "FullyQualifiedName~Agents.ChatCompletion_
 dotnet test samples/GettingStartedWithTextSearch --filter "FullyQualifiedName~Step5_Search_With_Chroma." --logger "console;verbosity=detailed"
 ```
 
-The hybrid search sample runs on Chroma Cloud, which supports hybrid search. It uses the tenant and the database from the Chroma Cloud dashboard, and it deletes its collection at the end:
+The hybrid search sample needs a server with BM25 indexes. Distributed Chroma has them, the one Chroma Cloud runs on, and so do the servers that declare sparse vector indexes, like [VecturaDB](https://vecturadb.org). On distributed Chroma installed elsewhere, the provider turns hybrid search on only when the client is created with `WithDistributedChroma()` or with `Distributed=true` in the connection string, and the sample does neither. On a single Chroma server, the hybrid search throws an `InvalidOperationException` that says why. The sample deletes its collection at the end.
+
+With VecturaDB on your machine, for example on port 8000:
+
+```bash
+dotnet user-secrets set "Chroma:Endpoint" "http://127.0.0.1:8000" --project samples/Concepts
+
+dotnet test samples/Concepts --filter "FullyQualifiedName~Memory.VectorStore_HybridSearch_Simple_Chroma." --logger "console;verbosity=detailed"
+```
+
+With Chroma Cloud, with the tenant and the database of its dashboard. According to its [wind-down notice](https://www.trychroma.com/cloud-wind-down), Chroma Cloud becomes read-only on December 7, 2026, and stops serving reads on December 22, 2026. The sample writes, so it runs there only while Chroma Cloud takes writes:
 
 ```bash
 dotnet user-secrets set "Chroma:Endpoint" "https://api.trychroma.com" --project samples/Concepts
@@ -97,7 +107,7 @@ dotnet test test/ChromaDB.SemanticKernel.Sample.Tests
 
 GitHub Actions runs them on every push to `main` and on every pull request to `main`.
 
-The tests run the scenario of each sample with the same configuration, except the hybrid search, which needs Chroma Cloud. They run against Chroma in a container that Testcontainers.Chroma starts on a free port. They need Docker but no model. The embeddings come from word hashes, and the chat model only records what it receives.
+The tests run the scenario of each sample with the same configuration, except the hybrid search, which needs a server with BM25 indexes. They run against Chroma in a container that Testcontainers.Chroma starts on a free port. They need Docker but no model. The embeddings come from word hashes, and the chat model only records what it receives.
 
 - Vector search: each search finds the glossary entry it asks about. The category filter leaves out the entry in the other category, Connectors. Both checks pass with and without dependency injection.
 - Data models: a record written as a dictionary reads back as the .NET data model, and the other way round, including the vector.

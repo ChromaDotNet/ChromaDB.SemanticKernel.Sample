@@ -14,11 +14,12 @@ namespace Memory;
 ///
 /// The example shows the following steps:
 /// 1. Create an embedding generator.
-/// 2. Create a Chroma Vector Store: on Chroma Cloud, its collections get a BM25 index for each full-text indexed property.
+/// 2. Create a Chroma Vector Store: on a server with BM25 indexes, its collections get a BM25 index for each full-text indexed property.
 /// 3. Ingest some data into the vector store.
 /// 4. Do a hybrid search on the vector store with various text+keyword and filtering options.
 ///
-/// Chroma supports hybrid search on Chroma Cloud: to run this sample, you need a Chroma Cloud database, set in <see cref="TestConfiguration.Chroma"/>.
+/// Hybrid search needs BM25 indexes, which distributed Chroma has, the one Chroma Cloud runs on, and the servers that declare sparse vector indexes.
+/// To run this sample, set in <see cref="TestConfiguration.Chroma"/> Chroma Cloud, or a server that declares sparse vector indexes, like VecturaDB.
 /// </summary>
 public class VectorStore_HybridSearch_Simple_Chroma(ITestOutputHelper output) : BaseTest(output)
 {
@@ -30,7 +31,7 @@ public class VectorStore_HybridSearch_Simple_Chroma(ITestOutputHelper output) : 
             .GetEmbeddingClient(TestConfiguration.AzureOpenAIEmbeddings.DeploymentName)
             .AsIEmbeddingGenerator(1536);
 
-        // Construct the Chroma VectorStore. On Chroma Cloud, creating a collection creates a BM25 index for each full-text indexed property, which the hybrid search uses.
+        // Construct the Chroma VectorStore. On a server with BM25 indexes, creating a collection creates a BM25 index for each full-text indexed property, which the hybrid search uses.
         using var httpClient = new HttpClient();
         var chromaClient = new ChromaClient(
             new ChromaConfigurationOptions(
@@ -87,7 +88,7 @@ public class VectorStore_HybridSearch_Simple_Chroma(ITestOutputHelper output) : 
         Console.WriteLine("Result 2 Score: " + resultRecords[1].Score);
         Console.WriteLine("Result 2: " + resultRecords[1].Record.Definition);
 
-        // Delete the collection, so that it does not stay in the Chroma Cloud database.
+        // Delete the collection, so that it does not stay on the server.
         await collection.EnsureCollectionDeletedAsync();
     }
 
