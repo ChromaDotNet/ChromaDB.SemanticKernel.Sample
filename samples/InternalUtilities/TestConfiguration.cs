@@ -56,7 +56,7 @@ public sealed class TestConfiguration
     }
 
     /// <summary>
-    /// A Chroma server, like Chroma Cloud with the tenant and the database of its dashboard.
+    /// A Chroma server: its address, and for Chroma Cloud the API key, the tenant and the database of its dashboard.
     /// </summary>
     public class ChromaConfig
     {
