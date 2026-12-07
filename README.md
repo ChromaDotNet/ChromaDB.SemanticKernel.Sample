@@ -26,7 +26,7 @@ Website: [chromadotnet.org](https://chromadotnet.org)
 The samples need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). They also need Docker, except the hybrid search sample, which runs on Chroma Cloud. Their fixtures start Chroma in a container and remove it at the end.
 
 - The fixture for the concept samples starts Chroma on port 8000, as the Semantic Kernel vector store samples do with their databases. Those samples therefore also need port 8000 to be free.
-- The fixture for the text search steps starts Chroma on a free port with [ChromaDotNet.Testcontainers](https://www.nuget.org/packages/ChromaDotNet.Testcontainers).
+- The fixture for the text search steps starts Chroma on a free port with [Testcontainers.Chroma](https://www.nuget.org/packages/Testcontainers.Chroma), the Chroma module of [Testcontainers for .NET](https://github.com/testcontainers/testcontainers-dotnet).
 
 ## Run the samples with Azure OpenAI
 
@@ -97,7 +97,7 @@ dotnet test test/ChromaDB.SemanticKernel.Sample.Tests
 
 GitHub Actions runs them on every push to `main` and on every pull request to `main`.
 
-The tests run the scenario of each sample with the same configuration, except the hybrid search, which needs Chroma Cloud. They run against Chroma in a container that ChromaDotNet.Testcontainers starts on a free port. They need Docker but no model. The embeddings come from word hashes, and the chat model only records what it receives.
+The tests run the scenario of each sample with the same configuration, except the hybrid search, which needs Chroma Cloud. They run against Chroma in a container that Testcontainers.Chroma starts on a free port. They need Docker but no model. The embeddings come from word hashes, and the chat model only records what it receives.
 
 - Vector search: each search finds the glossary entry it asks about. The category filter leaves out the entry in the other category, Connectors. Both checks pass with and without dependency injection.
 - Data models: a record written as a dictionary reads back as the .NET data model, and the other way round, including the vector.
